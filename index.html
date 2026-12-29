@@ -11,8 +11,8 @@
 @media(prefers-color-scheme:dark){:root{--bg:#101817;--card:#1b2725;--ink:#eef6f5;--mute:#9db0ad}}
 *{box-sizing:border-box;font-family:system-ui,sans-serif}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
-button,input,select{font:inherit;color:inherit;border:0;background:var(--card);border-radius:10px;padding:10px 14px}
-button{cursor:pointer}button:disabled{opacity:.4}
+button,input,select,textarea{font:inherit;color:inherit;border:0;background:var(--card);border-radius:10px;padding:10px 14px}
+button{cursor:pointer}[aria-pressed=true]{outline:3px solid var(--acc)}button:disabled{opacity:.4}
 .pri{background:var(--acc);color:#06201c;font-weight:600}
 .screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);z-index:2000}
 [hidden]{display:none!important}
@@ -39,8 +39,13 @@ h1{left:60px;right:60px;top:8px;margin:0;text-align:center;font:600 24px Didot,'
 
 <div id="menu" class="screen" hidden style="right:30%"><div class="pad"><div class="row"><b>Menu</b><button onclick="hide('menu')">✕</button></div><button>⚙ Settings</button><button>❔ Help and feedback</button></div></div>
 
-<div id="report" class="screen" hidden style="top:auto"><div class="pad"><b>Report traffic</b><div class="mute">Tap the map first to drop a pin on the spot. Otherwise your spot is used.</div>
-<button onclick="report('jam')">🔴 Jam</button><button onclick="report('slow')">🟡 Slow</button><button onclick="report('free')">🟢 Free-flowing</button><button onclick="hide('report')">Cancel</button></div></div>
+<div id="report" class="screen" hidden><div class="pad scroll">
+<div class="row"><b>What would you like to report?</b><button onclick="hide('report')">✕</button></div>
+<div id="reasons" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+<b>Tell us what happened</b><textarea id="note" rows="3" maxlength="200" placeholder="Optional details"></textarea>
+<b>How long do you think you will be stuck there?</b><div id="sev" style="display:grid;gap:8px"></div>
+<div class="mute">Tap the map first to drop a pin on the spot. Otherwise your location is used.</div>
+<button class="pri" onclick="submitReport()">Submit report</button></div></div>
 
 <div id="list" class="screen" hidden><div class="pad"><div class="row"><b>Congestion now</b><button onclick="hide('list')">Back</button></div><div id="items"></div></div></div>
 
@@ -74,11 +79,18 @@ L.marker(HOME,{icon:L.divIcon({className:'',iconSize:[22,22],html:'<div class="y
 let pin;map.on('click',e=>{pin?pin.setLatLng(e.latlng):pin=L.marker(e.latlng).addTo(map)});
 let store=[];try{store=JSON.parse(localStorage.getItem('yahu-reports'))||[]}catch{}
 const live=(t=Date.now())=>store.filter(r=>t<r.at+LIFE[r.s]*60000);
-const dot=(m,r)=>L.circleMarker([r.lat,r.lng],{radius:9,color:'#fff',weight:2,fillColor:COL[r.s],fillOpacity:1}).addTo(m);
+const REASONS={traffic:'🚗 Traffic',accident:'🚑 Crash',roadworks:'🚧 Blocked lane',police:'👮 Police',other:'⚠️ Hazard'};
+let reason='traffic',severity='slow';
+function choices(id,map_,cur,set){$(id).replaceChildren(...Object.entries(map_).map(([k,v])=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{set(k);[...$(id).children].forEach(c=>c.setAttribute('aria-pressed',c===b))};return b}))}
+choices('reasons',REASONS,reason,k=>reason=k);
+choices('sev',{jam:'🔴 Red · 15–30 mins',slow:'🟡 Yellow · 5–15 mins',free:'🟢 Green · 3–5 mins'},severity,k=>severity=k);
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const info=r=>`<b>${REASONS[r.reason]||'Report'}</b>${r.note?'<br>'+esc(r.note):''}`;
+const dot=(m,r)=>L.circleMarker([r.lat,r.lng],{radius:9,color:'#fff',weight:2,fillColor:COL[r.s],fillOpacity:1,bubblingMouseEvents:false}).bindPopup(info(r)).addTo(m);
 const dots=L.layerGroup().addTo(map);
 function refresh(){dots.clearLayers();live().forEach(r=>dot(dots,r))}refresh();setInterval(refresh,30000);
-function report(s){const p=pin?pin.getLatLng():L.latLng(HOME);store=[...live(),{s,lat:p.lat,lng:p.lng,at:Date.now()}];try{localStorage.setItem('yahu-reports',JSON.stringify(store))}catch{}if(pin){pin.remove();pin=null}refresh();hide('report')}
-function openList(){$('items').innerHTML=live().map(r=>`<p><b style="color:${COL[r.s]}">●</b> ${r.s}, ${Math.round((Date.now()-r.at)/60000)} min ago</p>`).join('')||'<p>No recent reports.</p>';show('list')}
+function submitReport(){const s=severity;const p=pin?pin.getLatLng():L.latLng(HOME);store=[...live(),{s,reason,note:$('note').value.trim(),lat:p.lat,lng:p.lng,at:Date.now()}];try{localStorage.setItem('yahu-reports',JSON.stringify(store))}catch{}if(pin){pin.remove();pin=null}refresh();$('note').value='';hide('report')}
+function openList(){$('items').innerHTML=live().map(r=>`<p><b style="color:${COL[r.s]}">●</b> ${info(r)}<br><span class="mute">${Math.round((Date.now()-r.at)/60000)} min ago</span></p>`).join('')||'<p>No recent reports.</p>';show('list')}
 function openRoute(){show('route')}
 function search(){const q=$('q').value.trim().toLowerCase();hide('result');$('sugg').replaceChildren(...(q?NAMES.filter(n=>n.toLowerCase().includes(q)).slice(0,8):[]).map(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(n);return b}))}
 let dest,route,rmap,nmap,timer,picked=0;
