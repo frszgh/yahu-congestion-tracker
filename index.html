@@ -39,7 +39,7 @@ h1{left:60px;right:60px;top:8px;margin:0;text-align:center;font:600 24px Didot,'
 
 <div id="menu" class="screen" hidden style="right:30%"><div class="pad"><div class="row"><b>Menu</b><button onclick="hide('menu')">✕</button></div><button>⚙ Settings</button><button>❔ Help and feedback</button></div></div>
 
-<div id="report" class="screen" hidden style="top:auto"><div class="pad"><b>Report traffic</b><div class="mute">Double-tap the map first to choose a spot. Otherwise your spot is used.</div>
+<div id="report" class="screen" hidden style="top:auto"><div class="pad"><b>Report traffic</b><div class="mute">Tap the map first to drop a pin on the spot. Otherwise your spot is used.</div>
 <button onclick="report('jam')">🔴 Jam</button><button onclick="report('slow')">🟡 Slow</button><button onclick="report('free')">🟢 Free-flowing</button><button onclick="hide('report')">Cancel</button></div></div>
 
 <div id="list" class="screen" hidden><div class="pad"><div class="row"><b>Congestion now</b><button onclick="hide('list')">Back</button></div><div id="items"></div></div></div>
@@ -71,7 +71,7 @@ const NAMES=`Sultan Haji Ahmad Shah Mosque|Dar Al-Hikmah Library|Muhammad Abdul-
 function tiles(m){L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);return m}
 const map=tiles(L.map('map',{zoomControl:false,doubleClickZoom:false}).setView(HOME,17));
 L.marker(HOME,{icon:L.divIcon({className:'',iconSize:[22,22],html:'<div class="you"></div>'})}).addTo(map).bindTooltip('You are here',{permanent:true,direction:'top'});
-let pin;map.on('dblclick',e=>{pin?pin.setLatLng(e.latlng):pin=L.marker(e.latlng).addTo(map)});
+let pin;map.on('click',e=>{pin?pin.setLatLng(e.latlng):pin=L.marker(e.latlng).addTo(map)});
 let store=[];try{store=JSON.parse(localStorage.getItem('yahu-reports'))||[]}catch{}
 const live=(t=Date.now())=>store.filter(r=>t<r.at+LIFE[r.s]*60000);
 const dot=(m,r)=>L.circleMarker([r.lat,r.lng],{radius:9,color:'#fff',weight:2,fillColor:COL[r.s],fillOpacity:1}).addTo(m);
