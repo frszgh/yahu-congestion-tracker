@@ -24,6 +24,11 @@ button{cursor:pointer}[aria-pressed=true]{outline:3px solid var(--acc)}button:di
 h1{left:60px;right:60px;top:8px;margin:0;text-align:center;font:600 24px Didot,'Bodoni 72',Georgia,serif;letter-spacing:.04em;color:#10201e;text-shadow:0 0 6px #fff}
 .you{width:22px;height:22px;border-radius:50%;background:#2563eb;border:4px solid #fff;box-shadow:0 0 0 8px #2563eb4d}
 .leaflet-container{color:#111}
+#nview{flex:1;min-height:0;position:relative;overflow:hidden;perspective:700px;perspective-origin:50% 20%;isolation:isolate}
+#ntilt{position:absolute;left:50%;top:72%;width:0;height:0;transform:rotateX(50deg);transform-origin:0 0}
+#nmap{position:absolute;left:-800px;top:-800px;width:1600px;height:1600px;transition:transform .35s linear}
+#car{position:absolute;left:50%;top:72%;width:44px;height:52px;margin:-26px 0 0 -22px;background:#2563eb;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);filter:drop-shadow(0 0 3px #fff)}
+#credit{position:absolute;right:4px;bottom:2px;font-size:10px;background:#fffc;color:#111;padding:1px 4px}
 </style>
 </head>
 <body>
@@ -63,7 +68,7 @@ h1{left:60px;right:60px;top:8px;margin:0;text-align:center;font:600 24px Didot,'
 <div class="row">From<span>Mahallah Ruqayyah</span></div><div class="row">Day<select id="day" onchange="picked=0;slots()"><option value="0">Today</option><option value="1">Tomorrow</option></select></div><div class="row"><b>Arrive by</b><span>Traffic</span></div></div>
 <div id="slots" class="scroll"></div></div>
 
-<div id="nav" class="screen" hidden><div class="pad pri" id="turn" style="font-size:20px"></div><div id="nmap" style="flex:1"></div><div class="pad row" style="flex-direction:row"><div id="left"></div><button onclick="stop()">Exit</button></div></div>
+<div id="nav" class="screen" hidden><div class="pad pri" id="turn" style="font-size:20px"></div><div id="nview"><div id="ntilt"><div id="nmap"></div></div><div id="car"></div><div id="credit">© OpenStreetMap</div></div><div class="pad row" style="flex-direction:row"><div id="left"></div><button onclick="stop()">Exit</button></div></div>
 
 <div id="intro" class="screen" style="text-align:center;justify-content:center;padding:28px;gap:18px;z-index:3000"><div id="icon" style="font-size:64px"></div><h2 id="it"></h2><p id="ix"></p><button class="pri" id="next" onclick="slide(step+1)"></button><button onclick="hide('intro')">Skip</button></div>
 
@@ -73,6 +78,7 @@ const SLIDES=[['🗺️','See the traffic','Check the map for recent jams and sl
 let step;function slide(n){if(n>2)return hide('intro');step=n;[$('icon').textContent,$('it').textContent,$('ix').textContent]=SLIDES[n];$('next').textContent=n<2?'Next':'Get Started'}slide(0);
 const HOME=[3.2599,101.73305],COL={jam:'#dc2626',slow:'#eab308',free:'#16a34a'},LIFE={jam:30,slow:15,free:5};
 const NAMES=`Sultan Haji Ahmad Shah Mosque|Dar Al-Hikmah Library|Muhammad Abdul-Rauf Building|Central Complex|Cultural Activity Centre (CAC)|IIUM Cultural Centre (ICC)|Azman Hashim Complex|Student Mall|Main Auditorium|Kulliyyah of Engineering|Kulliyyah of Architecture and Environmental Design|Kulliyyah of Information and Communication Technology|Ahmad Ibrahim Kulliyyah of Laws|Kulliyyah of Economics and Management Sciences|Kulliyyah of Education|Kulliyyah of Islamic Revealed Knowledge and Human Sciences|CELPAD|Research Management Centre|Information Technology Division|Development Division|Mahallah Ali|Mahallah Aminah|Mahallah As-Siddiq|Mahallah As-Saadiqah|Mahallah Asiah|Mahallah Bilal|Mahallah Faruq|Mahallah Hafsa|Mahallah Halimatus Saadiah|Mahallah Maryam|Mahallah Nusaibah|Mahallah Ruqayyah|Mahallah Safiyyah|Mahallah Salahuddin|Mahallah Sumayyah|Mahallah Uthman|Mahallah Zubair|Saidina Hamzah Stadium|Male Sports Complex|Female Sports Complex|Football Field|Basketball Courts|Volleyball Courts|Tennis Courts|Badminton Courts|Swimming Pool|Archery Field|Cricket Field|Parade Square|Wadi Budi|Maryam Lake|IIUM Riverside|HS Cafeteria|Campus Bookshop|Bank Islam|Bank Muamalat|AmIslamic Bank|IIUM Sejahtera Clinic|Counselling and Career Services Centre|International Office|Alumni Relations Division|Main Entrance Gate|East Gate|West Gate|Main Guardhouse`.split('|');
+const POS={"Sultan Haji Ahmad Shah Mosque":[3.25124,101.73509],"Dar Al-Hikmah Library":[3.2516,101.73655],"IIUM Cultural Centre (ICC)":[3.25119,101.73235],"Azman Hashim Complex":[3.25216,101.73332],"Student Mall":[3.25219,101.73382],"Main Auditorium":[3.25082,101.73378],"Kulliyyah of Engineering":[3.25243,101.73173],"Kulliyyah of Architecture and Environmental Design":[3.25128,101.73146],"Kulliyyah of Information and Communication Technology":[3.25386,101.72996],"Ahmad Ibrahim Kulliyyah of Laws":[3.25138,101.73788],"Kulliyyah of Economics and Management Sciences":[3.24991,101.73795],"Kulliyyah of Education":[3.25331,101.73406],"Kulliyyah of Islamic Revealed Knowledge and Human Sciences":[3.25253,101.7352],"Mahallah Ali":[3.24764,101.73778],"Mahallah As-Siddiq":[3.24775,101.73852],"Mahallah Asiah":[3.25826,101.73335],"Mahallah Bilal":[3.24666,101.74042],"Mahallah Faruq":[3.24858,101.74003],"Mahallah Hafsa":[3.25481,101.73423],"Mahallah Halimatus Saadiah":[3.25862,101.73422],"Mahallah Ruqayyah":[3.2599,101.7331],"Mahallah Safiyyah":[3.24821,101.73406],"Mahallah Sumayyah":[3.25558,101.73932],"Saidina Hamzah Stadium":[3.25085,101.74002],"Female Sports Complex":[3.25517,101.73549],"Swimming Pool":[3.2504,101.74073],"Campus Bookshop":[3.2505,101.73608],"Bank Islam":[3.25216,101.73332],"IIUM Sejahtera Clinic":[3.25041,101.73457]};
 function tiles(m){L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);return m}
 const map=tiles(L.map('map',{zoomControl:false,doubleClickZoom:false}).setView(HOME,17));
 L.marker(HOME,{icon:L.divIcon({className:'',iconSize:[22,22],html:'<div class="you"></div>'})}).addTo(map).bindTooltip('You are here',{permanent:true,direction:'top'});
@@ -97,7 +103,7 @@ let dest,route,rmap,nmap,timer,picked=0;
 async function pick(name){
 dest=name;$('q').value=name;$('sugg').textContent='Finding the route…';$('plan').textContent='';
 try{
-const f=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=101.715,3.265,101.750,3.235&q='+encodeURIComponent(name))).json();
+const f=POS[name]?[{lat:POS[name][0],lon:POS[name][1]}]:await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=101.715,3.265,101.750,3.235&q='+encodeURIComponent(name))).json();
 const i=NAMES.indexOf(name),to=f[0]?[+f[0].lat,+f[0].lon]:[3.248+Math.floor(i/8)*.0018,101.73+(i%8)*.0024];
 const d=await(await fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${HOME[1]},${HOME[0]};${to[1]},${to[0]}?overview=full&geometries=geojson&steps=true`)).json();
 if(dest!==name)return;
@@ -127,14 +133,19 @@ if(!all.includes(picked))picked=all.find(t=>leave(t)>=now)||0;
 $('slots').replaceChildren(...all.map(t=>{const b=document.createElement('button'),x=trip(t-Math.max(60,route.sec)*1000);b.className='row';b.disabled=leave(t)<now;b.style.cssText=`width:100%;border-radius:0;min-height:56px;border-right:18px solid ${COL[x.level]}`+(t===picked?';outline:2px solid #14b8a6;outline-offset:-2px':'');
 b.innerHTML=`<b>${clock(t)}</b><span>${t===picked?`<b>${x.min} min</b><br>Leave by ${clock(leave(t))}`:''}</span>`;b.onclick=()=>{picked=t;const y=$('slots').scrollTop;slots();$('slots').scrollTop=y};return b}))}
 function save(){if(picked)$('plan').textContent=`${+$('day').value?'Tomorrow':'Today'}: leave by ${clock(leave(picked))} to arrive at ${clock(picked)}`;hide('later')}
-function go(){show('nav');const pts=road(),total=trip(Date.now()).min;nmap=tiles(L.map('nmap',{zoomControl:false}).setView(pts[0],18));draw(nmap);
-const car=L.circleMarker(pts[0],{radius:11,weight:4,color:'#fff',fillColor:'#2563eb',fillOpacity:1}).addTo(nmap);let p=0;
+function go(){show('nav');const pts=road(),total=trip(Date.now()).min;
+nmap=tiles(L.map('nmap',{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,zoomSnap:0}).setView(pts[0],18,{animate:false}));draw(nmap);
+let p=0,angle=null;
+const pos=q=>{const x=Math.max(0,Math.min(1,q))*(pts.length-1),i=Math.min(Math.floor(x),pts.length-2),f=x-i,a=pts[i],b=pts[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+const heading=q=>{const a=pos(Math.min(q,.98)),b=pos(Math.min(q,.98)+.02);return Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI};
+const view=()=>{nmap.setView(pos(p),18,{animate:false});const h=heading(p);angle=angle===null?h:angle+((h-angle+540)%360-180)*.3;$('nmap').style.transform=`rotate(${-angle}deg)`};
+$('nmap').style.transition='none';view();requestAnimationFrame(()=>$('nmap').style.transition='');
 const at=s=>{let b=0,m=1e9;pts.forEach((q,i)=>{const d=map.distance(q,[s.maneuver.location[1],s.maneuver.location[0]]);if(d<m){m=d;b=i}});return b};
 const turns=route.steps.slice(1).map(s=>({s,i:at(s)}));
-timer=setInterval(()=>{p=Math.min(1,p+.005);const i=Math.floor(p*(pts.length-1));car.setLatLng(pts[i]);nmap.panTo(pts[i],{animate:false});
+timer=setInterval(()=>{p=Math.min(1,p+.0025);view();const i=Math.floor(p*(pts.length-1));
 const n=turns.find(t=>t.i>i),mod=n&&n.s.maneuver.modifier||'';
 $('turn').textContent=p>=1?'⚑ You have arrived':!n||n.s.maneuver.type==='arrive'?'↑ Arrive at '+dest:(mod.includes('left')?'↰ Turn left':mod.includes('right')?'↱ Turn right':'↑ Continue')+(n.s.name?' onto '+n.s.name:'');
-$('left').textContent=`${Math.ceil(total*(1-p))} min · ${dist(route.m*(1-p))} left · Demo`},200)}
+$('left').textContent=`${Math.ceil(total*(1-p))} min · ${dist(route.m*(1-p))} left`},100)}
 function stop(){clearInterval(timer);nmap.remove();hide('nav')}
 </script>
 </body>
